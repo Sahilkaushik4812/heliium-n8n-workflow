@@ -1,0 +1,86 @@
+{
+  "nodes": [
+    {
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "position": [200, 300],
+      "parameters": {
+        "updates": ["message"]
+      }
+    },
+    {
+      "name": "Admin Check",
+      "type": "n8n-nodes-base.if",
+      "position": [400, 300],
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{$json.message.chat.id}}",
+              "operation": "equal",
+              "value2": "YOUR_TELEGRAM_ADMIN_ID"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Read PDF",
+      "type": "n8n-nodes-base.readPDF",
+      "position": [600, 300],
+      "parameters": {
+        "binaryPropertyName": "document"
+      }
+    },
+    {
+      "name": "AI Question Paper",
+      "type": "n8n-nodes-base.openAi",
+      "position": [800, 300],
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "systemMessage": "You are an exam paper setter. Use only provided content.",
+        "userMessage": "Create a question paper with MCQs and provide ANSWER_KEY at end. Content: {{ $json.text }}"
+      }
+    },
+    {
+      "name": "HTML to PDF",
+      "type": "n8n-nodes-base.htmlPdf",
+      "position": [1000, 300],
+      "parameters": {
+        "html": "<h1 style='text-align:center'>HELIIUM</h1><p>Online & Offline Classes</p>{{ $json.choices[0].message.content }}",
+        "options": { "format": "A4" }
+      }
+    },
+    {
+      "name": "Send Paper to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "position": [1200, 300],
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "={{$json.message.chat.id}}",
+        "binaryData": true,
+        "document": "data",
+        "additionalFields": {
+          "caption": "HELIIUM – Official Question Paper"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [[{ "node": "Admin Check", "type": "main", "index": 0 }]]
+    },
+    "Admin Check": {
+      "main": [[{ "node": "Read PDF", "type": "main", "index": 0 }]]
+    },
+    "Read PDF": {
+      "main": [[{ "node": "AI Question Paper", "type": "main", "index": 0 }]]
+    },
+    "AI Question Paper": {
+      "main": [[{ "node": "HTML to PDF", "type": "main", "index": 0 }]]
+    },
+    "HTML to PDF": {
+      "main": [[{ "node": "Send Paper to Telegram", "type": "main", "index": 0 }]]
+    }
+  }
+}
